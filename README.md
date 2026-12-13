@@ -144,6 +144,9 @@ registration settles.
 **`signing_status_message() -> str | None`** — a one-line, user-facing
 explanation of anything the user needs to act on, or `None` when there is
 nothing to say. `None` is the normal outcome for a printer in LAN+DEV mode.
+The messages are application-neutral. To point users at your own settings, check
+`client.signing.required and not client.signing.credentials_available`
+and add your own hint.
 
 ```python
 with BambuMQTTClient(config, signer=signer) as client:

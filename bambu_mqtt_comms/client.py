@@ -139,8 +139,7 @@ class SigningState:
         if not self.credentials_available:
             return (
                 "This printer requires signed commands. Either enable LAN Mode "
-                "and Developer mode on the printer, or supply signing "
-                "credentials (key_pem_file, cert_chain_pem_file, crl_pem_file)."
+                "and Developer mode on the printer, or configure command signing."
             )
 
         if self.cert_trusted:
