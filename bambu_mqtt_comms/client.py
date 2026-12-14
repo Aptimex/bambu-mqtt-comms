@@ -774,6 +774,7 @@ class BambuMQTTClient:
 
     def _run_bootstrap(self) -> None:
         cert_id = None
+        started = time.monotonic()
         try:
             cert_id = self._signer.get_cert_id()
             result = self.install_app_cert(
@@ -791,6 +792,10 @@ class BambuMQTTClient:
             self.signing.bootstrap_error = f"{type(e).__name__}: {e}"
         finally:
             self.signing.bootstrap_pending = False
+            outcome = ("succeeded" if self.signing.cert_trusted
+                       else f"failed: {self.signing.bootstrap_error}")
+            print(f"[bambu-mqtt-comms] {self.config.serial}: signing certificate "
+                  f"registration {outcome} ({time.monotonic() - started:.1f}s)")
             self._bootstrap_done.set()
 
     def await_signing_ready(self, timeout: float = BOOTSTRAP_WAIT_TIMEOUT) -> bool:
