@@ -91,6 +91,12 @@ class SignerProtocol(Protocol):
     protocol rather than importing that class keeps the two libraries
     independent: the caller owns the credentials and the payload format, and
     this library only ever asks for bytes to put on the wire.
+
+    Any method may raise. Failures from get_cert_id() and
+    build_app_cert_install() never fail a connection: they are reported as a
+    failed certificate registration through signing_status_message(), and
+    retried the next time a signed command is needed. Failures from sign()
+    propagate to the caller of send_command(), for the command being sent.
     """
 
     def sign(self, payload: Dict) -> str: ...
@@ -725,13 +731,22 @@ class BambuMQTTClient:
 
         try:
             certs = self.get_trusted_certs()
-            self.signing.supported = True
-            if self._signer.get_cert_id() in certs.get("cert_ids", []):
-                self.signing.cert_trusted = True
-                return
         except (TimeoutError, ConnectionError, BambuMQTTError):
             # Couldn't read the list; fall through and try registering anyway.
-            pass
+            certs = None
+
+        if certs is not None:
+            self.signing.supported = True
+            # The signer may do real work here (e.g. ask a remote service), so
+            # any failure of its own must not fail the connection: reads need
+            # no signing. The bootstrap below asks it again, and records the
+            # error for signing_status_message() if it still fails.
+            try:
+                if self._signer.get_cert_id() in certs.get("cert_ids", []):
+                    self.signing.cert_trusted = True
+                    return
+            except Exception:
+                pass
 
         self._start_bootstrap()
 

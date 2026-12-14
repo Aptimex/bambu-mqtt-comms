@@ -88,6 +88,13 @@ Any object with `sign(payload) -> str`, `get_cert_id() -> str` and
 `MQTTSigner` satisfies it as-is. The type is declared as `SignerProtocol`
 structurally, so this library takes no dependency on that one.
 
+Any of those methods may raise, so a signer can do real work such as calling a
+remote signing service. Failures from `get_cert_id()` and
+`build_app_cert_install()` never fail a connection: they're reported as a
+failed certificate registration through `signing_status_message()`, and
+retried the next time a signed command is needed. Failures from `sign()`
+propagate to the caller of `send_command()`.
+
 ### Signing policy
 
 Printers on firmware newer than (approximately) January 2025 reject unsigned
